@@ -152,6 +152,10 @@ PC at the end, so let your agents finish first:
 ssh t3os 'sudo rm -f /var/lib/t3os/done /var/lib/t3os/tools.done && sudo systemctl start t3os-firstboot'
 ```
 
+If `tailscale_join` is the step that failed and you joined the tailnet by hand since, the
+login banner keeps the old text: it is written once at first boot. `t3os doctor` shows the
+real state, and a rerun above writes the banner again.
+
 **First boot stops at a step.** It tries again every 20 seconds. Read the log:
 
 ```sh

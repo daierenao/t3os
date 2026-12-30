@@ -41,6 +41,14 @@ case $status in
     text="This usually takes 5 to 15 minutes, longer on a slow network.
   Do not turn the PC off." ;;
 esac
+# First boot writes this banner once. Joining Tailscale by hand later does not rewrite it, so
+# the generic text would keep telling a person to have a step fixed that they already did.
+# When only that step failed, say that this banner is old and where the real state is.
+if [[ $status == "incomplete, tailscale_join failed "* ]]; then
+  title="TAILSCALE DID NOT JOIN AT FIRST BOOT"
+  text="The PC works. This banner does not change when you join by hand later.
+  Check boot.tailscale in t3os doctor --json."
+fi
 release=$(/usr/local/lib/t3os/release || echo "unknown version")
 mkdir -p /etc/issue.d
 {

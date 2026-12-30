@@ -494,6 +494,25 @@ wait $two
                 subprocess.run(["bash", "-c", console, "console", status], cwd=tmp, check=True)
                 self.assertIn(title, Path(tmp, "issue.d/t3os.issue").read_text())
 
+    def test_a_stale_tailscale_join_failure_says_the_banner_does_not_update(self):
+        console = (STICK / "root/usr/local/lib/t3os/console").read_text() \
+            .replace("/etc/issue.d", "issue.d").replace("/usr/local/lib/t3os/release", "echo test")
+        rest = "ssh sam@box (no Tailscale key on the stick: local network only)"
+        only = f"incomplete, tailscale_join failed (see /var/lib/t3os/tailscale_join.log): {rest}"
+        mixed = f"incomplete, tailscale_join desktop failed (see /var/lib/t3os/desktop.log): {rest}"
+        for status, title, text in (
+                # Joining by hand later does not rewrite the banner, so say it is old.
+                (only, "43m  TAILSCALE DID NOT JOIN AT FIRST BOOT ", "does not change when you join by hand later"),
+                # Another step failed too, so the generic text is still the right advice.
+                (mixed, "43m  READY, BUT SOMETHING IS MISSING ", "it installs the rest")):
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as tmp:
+                subprocess.run(["bash", "-c", console, "console", status], cwd=tmp, check=True)
+                issue = Path(tmp, "issue.d/t3os.issue").read_text()
+                self.assertIn(title, issue)
+                self.assertIn(text, issue)
+                self.assertIn("  t3os: " + status + "\n", issue)  # the machine-readable line stays
+                self.assertEqual("boot.tailscale" in issue, status == only)
+
     def test_the_ping_says_only_that_an_install_finished(self):
         text = (STICK / "root/usr/local/sbin/t3os-firstboot").read_text()
         ping = "count_install() {" + text.split("\ncount_install() {", 1)[1].split("\nEOF\n}\n", 1)[0] + "\nEOF\n}\n"
